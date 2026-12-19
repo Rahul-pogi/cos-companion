@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.googleapis.com; img-src 'self' https: data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0c0a0b">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="COS Companion">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>COS Companion</title>
+<link rel="manifest" href="manifest.webmanifest" id="manifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="banner" role="status" hidden></div>
+<main id="main" tabindex="-1"><p class="loading">Lighting the candles…</p></main>
+<nav id="nav" aria-label="Main" hidden></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+<dialog id="confirm" aria-labelledby="confirm-title"></dialog>
+<noscript><p class="loading">This app needs JavaScript switched on in your browser.</p></noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
