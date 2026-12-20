@@ -26,7 +26,6 @@ const ICON = {
   theory: '<path d="M9 17a6 6 0 1 1 6 0v2H9zM10.5 21.500h3"/>', star: '<path d="M12 4c.8 5 3 7.200 8 8-5 .8-7.200 3-8 8-.8-5-3-7.200-8-8 5-.8 7.200-3 8-8z"/>',
   next: '<path d="m9 6 6 6-6 6"/>', tick: '<path d="m5 12 5 5 9-10"/>'
 };
-const FANG = '<path d="M2 14.5C8 9 15 8.500 20 11.200 25 8.500 32 9 38 14.500M8.800 10.800C8.600 17.500 9.800 23.500 13 28.500 15.400 23 16 16.500 15.400 9.900M31.200 10.800C31.400 17.500 30.200 23.500 27 28.500 24.600 23 24 16.500 24.600 9.900"/><path d="M13 31.500c1.500 2 2 2.900 2 3.700a2 2 0 0 1-4 0c0-.8.5-1.700 2-3.700z" fill="#d23c47" stroke="none"/>';
 const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 
 /* ---------- who is using this phone ---------- */
@@ -237,7 +236,7 @@ const pages = {
     const teaser = live('recaps').sort(recapOrder).find(r => r.cliffhanger);
     const answer = who => data.attendance.get(attendanceId(who))?.answer;
     const times = [s.time && clock(s.time), s.backup && `backup ${s.backup}`].filter(Boolean).join(', ');
-    return `<div class="sky" aria-hidden="true"><svg class="eclipse" viewBox="0 0 400 400" aria-hidden="true"><defs><radialGradient id="halo"><stop offset=".62" stop-color="#a32530" stop-opacity="0"/><stop offset=".665" stop-color="#a32530" stop-opacity=".42"/><stop offset=".8" stop-color="#6b1a23" stop-opacity=".14"/><stop offset="1" stop-color="#6b1a23" stop-opacity="0"/></radialGradient><linearGradient id="rim" x2="0" y2="1"><stop offset=".45" stop-color="#d9696a" stop-opacity="0"/><stop offset="1" stop-color="#e79b96"/></linearGradient></defs><circle cx="200" cy="200" r="200" fill="url(#halo)" stroke="none"/><circle cx="200" cy="200" r="130" fill="#141112" stroke="url(#rim)" stroke-width=".8"/></svg></div>
+    return `<img class="emblem" src="icons/raven.png" alt="" width="156" height="156">
       <div class="night">${mine.status !== 'active' ? `<div class="note">${esc(mine.name)} is no longer in the party. When your new character is ready, switch to them here. ${act('Switch character', 'switch')}</div>` : ''}
         <p class="small muted">Next session</p><h1>${s.date ? `${esc(day(s.date, { weekday: 'long' }))}<br>${esc(day(s.date, { day: 'numeric', month: 'long' }))}` : 'No date yet'}</h1>
         ${times ? `<p class="muted">${esc(times)}</p>` : ''}${s.date && s.date < isoToday() ? '<p class="red">This date has passed. Set the next one.</p>' : ''}
@@ -329,7 +328,7 @@ const subpages = {
 function whoPage() {
   const gone = all('characters').filter(c => c.status !== 'active');
   const pick = c => `<button class="linkrow" data-act="pick" data-id="${c.id}"><span><strong>${esc(c.name)}</strong><span class="muted small">${esc(c.id === DM ? 'Running the game' : [c.player, c.cls].filter(Boolean).join(', '))}</span></span>${icon('next')}</button>`;
-  return `<svg class="sigil" viewBox="0 0 40 40" aria-hidden="true">${FANG}</svg>${head('Who are you?')}<p class="muted mb">This phone will remember. You can switch in Settings.</p><div class="stack">${party().map(pick).join('')}${pick({ id: DM, name: 'Dungeon Master' })}${act('Add my character', 'newChar', '', 'primary wide mt')}</div>
+  return `<img class="emblem" src="icons/raven.png" alt="" width="156" height="156">${head('Who are you?')}<p class="muted mb">This phone will remember. You can switch in Settings.</p><div class="stack">${party().map(pick).join('')}${pick({ id: DM, name: 'Dungeon Master' })}${act('Add my character', 'newChar', '', 'primary wide mt')}</div>
     ${gone.length ? `<section><h2>Retired and fallen</h2><p class="muted small mb">Pick one of these to read that character's old notes.</p><div class="stack">${gone.map(pick).join('')}</div></section>` : ''}`;
 }
 
@@ -340,6 +339,7 @@ function render(force) {
   const ok = store.ready(), known = ok && meId && me();
   nav.hidden = topBar.hidden = !known;
   fab.hidden = !known || view.tab === 'more' || !!view.id;
+  topBar.classList.toggle('home', view.tab === 'home');
   topBar.querySelector('button').toggleAttribute('aria-current', view.tab === 'more');
   const b = $('#banner'), offline = ok && (!navigator.onLine || (slow && !store.connected()));
   b.hidden = !offline;
