@@ -8,7 +8,9 @@ A small phone app for one Dungeons & Dragons group. Everyone in the group can re
 - **Recaps:** one per session. You can paste a whole recap, and the app sorts it using headings such as "What happened:", "New leads:", "New people:" and "Cliffhanger:". New leads and people go onto their own pages automatically.
 - **Leads and People:** shared lists that anyone can add to and edit.
 - **Me:** a journal, to-do list, theories, and one "what stood out" note per session.
-- **More:** Party, Fallen, shared theories, Safety (lines and veils) and Settings.
+- **The menu, at the top right:** Party, Fallen, shared theories, Safety (lines and veils) and Settings.
+
+The round **+** button adds anything: a journal entry, to-do, theory, lead, person or recap. Tap a lead or a person to open its details.
 
 Nothing can be permanently deleted from the app. Things are archived, and can be brought back with "Show archived".
 
@@ -26,7 +28,7 @@ Notes on the Me page are private by trust. The app never shows them to other pla
 
 ## Backing up
 
-Do this about once a month: open **More, Settings, Export everything**, and keep the file somewhere safe, such as your email or Google Drive.
+Do this about once a month: open the **menu, Settings, Export everything**, and keep the file somewhere safe, such as your email or Google Drive.
 
 - The file holds everything in the app. The top part is readable text.
 - Other people's private notes are in the coded block at the bottom, so you do not read them by accident. Do not edit that block.
@@ -63,4 +65,4 @@ The `apiKey` in `js/config.js` looks like a secret, but it is not one. Firebase 
 
 Phones keep their own copy of the app, so after a change people may need to open it twice to see it.
 
-Firebase's library is included in `js/firebase.js` (Apache 2.0 licence). The heading typeface is Cormorant Garamond (SIL Open Font Licence, in `fonts/LICENSE.txt`).
+Firebase's library is included in `js/firebase.js` (Apache 2.0 licence). The typefaces are Cormorant Garamond and Hanken Grotesk (both SIL Open Font Licence, in the `fonts` folder).

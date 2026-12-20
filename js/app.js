@@ -5,7 +5,7 @@ import { makeBackup, readBackup } from './backup.js';
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s);
-const main = $('#main'), nav = $('#nav'), sheet = $('#sheet'), confirmBox = $('#confirm');
+const main = $('#main'), nav = $('#nav'), sheet = $('#sheet'), confirmBox = $('#confirm'), addBox = $('#add'), topBar = $('#top'), fab = $('#fab');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ls = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -21,14 +21,12 @@ const clock = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number);
 const bullets = s => `<ul class="bul">${lines(s).map(l => `<li>${esc(l.replace(/\*\*|__/g, ''))}</li>`).join('')}</ul>`;
 const DM = 'dm';
 const ICON = {
-  home: '<path d="M4 21V11l8-8 8 8v10h-5v-6a3 3 0 0 0-6 0v6z"/>',
-  recaps: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6"/>',
-  leads: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
-  people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
-  me: '<path d="M20 4C12 4 7 9 6 17l-2 4M6 17c7 1 12-3 14-13M9 13h5"/>',
-  more: '<path d="M4 7h16M4 12h16M4 17h16"/>',
-  next: '<path d="m9 5 7 7-7 7"/>', tick: '<path d="m5 12 5 5 9-10"/>'
+  home: '<path d="M5 20V11l7-7 7 7v9z"/>', recaps: '<path d="M6 4h12v16H6zM9.5 9h5M9.5 12.5h5"/>', leads: '<circle cx="12" cy="12" r="8"/><path d="m15 9-2 4-4 2 2-4z"/>',
+  people: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>', me: '<path d="M19 5C12 5 8 10 7 17l-2 3M7 17c6 1 10-3 12-12"/>',
+  theory: '<path d="M9 17a6 6 0 1 1 6 0v2H9zM10.5 21.500h3"/>', star: '<path d="M12 4c.8 5 3 7.200 8 8-5 .8-7.200 3-8 8-.8-5-3-7.200-8-8 5-.8 7.200-3 8-8z"/>',
+  next: '<path d="m9 6 6 6-6 6"/>', tick: '<path d="m5 12 5 5 9-10"/>'
 };
+const FANG = '<path d="M2 14.5C8 9 15 8.500 20 11.200 25 8.500 32 9 38 14.500M8.800 10.800C8.600 17.500 9.800 23.500 13 28.500 15.400 23 16 16.500 15.400 9.900M31.200 10.800C31.400 17.500 30.200 23.500 27 28.500 24.600 23 24 16.500 24.600 9.900"/><path d="M13 31.500c1.500 2 2 2.900 2 3.700a2 2 0 0 1-4 0c0-.8.5-1.700 2-3.700z" fill="#d23c47" stroke="none"/>';
 const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 
 /* ---------- who is using this phone ---------- */
@@ -178,10 +176,11 @@ function recordForm(col, id, title, fields, { extra = {}, check, after } = {}) {
 
 /* ---------- moving around ---------- */
 let view = { tab: 'home' };
-const ui = { leadFilter: 'All', search: '', archived: {}, meTab: 'journal', unfolded: new Set() };
+const ui = { leadFilter: 'All', search: '', archived: {}, meTab: 'journal', unfolded: new Set(), open: new Set() };
 function go(v) { view = v; history.pushState({ view }, ''); render(true); scrollTo(0, 0); main.focus({ preventScroll: true }); }
 addEventListener('popstate', e => {
   answerConfirm?.(false);
+  if (addBox.open) { addBox.close(); closing?.(); closing = null; return; }
   if (sheet.open) {
     if (keepDraft()) toast('Not saved yet. Your draft is kept on this phone.');
     form = null; sheet.close(); sheet.innerHTML = '';
@@ -218,6 +217,11 @@ function foldable(x) {
   const long = x.text.length > 700 || x.text.split('\n').length > 12, open = ui.unfolded.has(x.id);
   return `<p class="pre mt ${long && !open ? 'fold' : ''}">${esc(long && !open ? x.text.slice(0, 1500) : x.text)}</p>${long ? act(open ? 'Show less' : 'Read all', 'fold', x.id, 'plain') : ''}`;
 }
+// A short row; tapping it opens the rest underneath.
+function item(x, { lead = '', title, line, more, cls = '' }) {
+  const open = ui.open.has(x.id);
+  return `<article class="item ${cls} ${x.archived ? 'archived' : ''}"><button data-act="open" data-id="${x.id}" aria-expanded="${open}">${lead}<span class="grow"><b>${esc(title)}</b><span class="small muted">${line}</span></span></button>${open ? `<div class="more">${more()}</div>` : ''}</article>`;
+}
 const card = (x, html, cls = '') => `<article class="card ${cls} ${x.archived ? 'archived' : ''}">${html}</article>`;
 
 /* ---------- pages ---------- */
@@ -229,72 +233,70 @@ const ANSWERS = { Coming: 'yes', 'Not sure': 'maybe', "Can't make it": 'no' };
 
 const pages = {
   home() {
-    const s = session(), { total, buffer } = plan(), mine = me();
+    const s = session(), { total, buffer } = plan(), mine = me(), done = Math.min(100, s.number / total * 100).toFixed(1);
     const teaser = live('recaps').sort(recapOrder).find(r => r.cliffhanger);
     const answer = who => data.attendance.get(attendanceId(who))?.answer;
-    return `${head('COS Companion')}
-      ${mine.status !== 'active' ? `<div class="note">${esc(mine.name)} is no longer in the party. When your new character is ready, switch to them here. ${act('Switch character', 'switch', '', 'plain')}</div>` : ''}
-      <div class="card hero"><h2>Next session</h2>
-        <p class="date">${esc(s.date ? day(s.date) : 'Date not set')}</p>
-        ${s.time ? `<p>${esc(clock(s.time))}</p>` : ''}${s.backup ? `<p class="muted">Backup day: ${esc(s.backup)}</p>` : ''}
-        ${s.date && s.date < isoToday() ? '<p class="maybe mt">This date has passed. Set the next one.</p>' : ''}
-        <p class="mt"><strong>Session ${s.number} of ${total}</strong>${s.number > total ? ' (a buffer session)' : ''}</p>
-        ${buffer ? `<p class="muted small">Sessions ${total + 1}–${total + buffer} are buffer.</p>` : ''}
-        ${edited(s)}<div class="actions">${act('Change date and details', 'editSession')}</div></div>
-      <section><h2>Who is coming?</h2><div class="card">
-        ${meId !== DM && mine.status === 'active' ? `<div class="seg blood" role="group" aria-label="Your answer">${Object.keys(ANSWERS).map(a => `<button data-act="attend" data-id="${esc(a)}" aria-pressed="${answer(meId) === a}">${esc(a)}</button>`).join('')}</div>` : ''}
-        ${party().length ? `<ul class="roll">${party().map(c => `<li><span>${esc(c.name)} <span class="muted small">${esc(c.player)}</span></span><span class="status ${ANSWERS[answer(c.id)] || 'muted'}">${esc(answer(c.id) || 'No answer')}</span></li>`).join('')}</ul>` : '<p class="muted">Players appear here once they have added their characters.</p>'}
-      </div></section>
-      ${teaser ? `<section><h2>When we last left off</h2><div class="card"><p class="teaser">${esc(teaser.cliffhanger)}</p><button ${to({ tab: 'recaps', id: teaser.id })}>Read the session ${teaser.number} recap</button></div></section>` : ''}`;
+    const times = [s.time && clock(s.time), s.backup && `backup ${s.backup}`].filter(Boolean).join(', ');
+    return `<div class="sky" aria-hidden="true"><svg class="eclipse" viewBox="0 0 400 400" aria-hidden="true"><defs><radialGradient id="halo"><stop offset=".62" stop-color="#a32530" stop-opacity="0"/><stop offset=".665" stop-color="#a32530" stop-opacity=".42"/><stop offset=".8" stop-color="#6b1a23" stop-opacity=".14"/><stop offset="1" stop-color="#6b1a23" stop-opacity="0"/></radialGradient><linearGradient id="rim" x2="0" y2="1"><stop offset=".45" stop-color="#d9696a" stop-opacity="0"/><stop offset="1" stop-color="#e79b96"/></linearGradient></defs><circle cx="200" cy="200" r="200" fill="url(#halo)" stroke="none"/><circle cx="200" cy="200" r="130" fill="#141112" stroke="url(#rim)" stroke-width=".8"/></svg></div>
+      <div class="night">${mine.status !== 'active' ? `<div class="note">${esc(mine.name)} is no longer in the party. When your new character is ready, switch to them here. ${act('Switch character', 'switch')}</div>` : ''}
+        <p class="small muted">Next session</p><h1>${s.date ? `${esc(day(s.date, { weekday: 'long' }))}<br>${esc(day(s.date, { day: 'numeric', month: 'long' }))}` : 'No date yet'}</h1>
+        ${times ? `<p class="muted">${esc(times)}</p>` : ''}${s.date && s.date < isoToday() ? '<p class="red">This date has passed. Set the next one.</p>' : ''}
+        <svg class="track" aria-hidden="true"><line x1="0" x2="100%" y1="6" y2="6" stroke="#463a3c" stroke-width="1"/><line x1="0" x2="${done}%" y1="6" y2="6" stroke="#b02c36" stroke-width="1"/><circle cx="${done}%" cy="6" r="7" fill="#d23c47" fill-opacity=".2" stroke="none"/><circle cx="${done}%" cy="6" r="2.6" fill="#d23c47" stroke="none"/></svg>
+        <div class="ends small muted"><span>Session ${s.number} of ${total}${s.number > total ? ' (a buffer session)' : ''}</span>${buffer ? `<span>${total + 1}–${total + buffer} are buffer</span>` : ''}</div>
+        ${act('Change date', 'editSession')}${edited(s)}</div>
+      <section><h2>Who is coming?</h2>
+        ${meId !== DM && mine.status === 'active' ? `<div class="seg even" role="group" aria-label="Your answer">${Object.keys(ANSWERS).map(a => `<button data-act="attend" data-id="${esc(a)}" aria-pressed="${answer(meId) === a}">${esc(a)}</button>`).join('')}</div>` : ''}
+        ${party().length ? `<ul class="roll">${party().map(c => `<li><span>${esc(c.name)} <span class="muted small">${esc(c.player)}</span></span><span class="status ${ANSWERS[answer(c.id)] || ''}">${esc(answer(c.id) || 'No answer')}</span></li>`).join('')}</ul>` : '<p class="muted">Players appear here once they have added their characters.</p>'}
+      </section>
+      ${teaser ? `<section><p class="small muted mb">When we last left off</p><p class="teaser">${esc(teaser.cliffhanger)}</p><button class="plain" ${to({ tab: 'recaps', id: teaser.id })}>Read the session ${teaser.number} recap</button></section>` : ''}`;
   },
   recaps() {
     const r = view.id && data.recaps.get(view.id);
     if (r) {
       const part = (k, t) => listItems(r[k]).length ? `<section><h2>${t}</h2>${bullets(r[k])}</section>` : '';
-      return `${back('recaps', { tab: 'recaps' })}<p class="muted mt">Session ${r.number}${r.date ? `, ${esc(day(r.date, { day: 'numeric', month: 'long', year: 'numeric' }))}` : ''}</p><h1>${esc(r.title || `Session ${r.number}`)}</h1>
+      return `${back('recaps', { tab: 'recaps' })}<p class="muted mt">Session ${r.number}${r.date ? `, ${esc(day(r.date, { day: 'numeric', month: 'long', year: 'numeric' }))}` : ''}</p><h1>${esc(r.title || `Session ${r.number}`)}</h1><div class="drop"></div>
         ${part('happened', 'What happened')}${part('leads', 'New leads')}${part('people', 'New people met')}
         ${r.cliffhanger ? `<section><h2>Cliffhanger</h2><p class="teaser">${esc(r.cliffhanger)}</p></section>` : ''}
         ${r.dmNote ? `<section><h2>DM's note</h2><p class="pre">${esc(r.dmNote)}</p></section>` : ''}
         <section>${credit(r)}${tools('recaps', r, 'editRecap')}</section>`;
     }
-    return head('Recaps', act('New recap', 'newRecap', '', 'primary')) + listWithArchive('recaps', all('recaps').sort(recapOrder), x =>
-      `<button class="linkrow mb ${x.archived ? 'archived' : ''}" ${to({ tab: 'recaps', id: x.id })}><span><span class="muted small">Session ${x.number}${x.date ? `, ${esc(day(x.date, { day: 'numeric', month: 'short', year: 'numeric' }))}` : ''}</span><strong>${esc(x.title || 'Untitled')}</strong></span>${icon('next')}</button>`,
-      'No recaps yet. After your first session, tap New recap.');
+    return head('Recaps') + listWithArchive('recaps', all('recaps').sort(recapOrder), x =>
+      `<button class="linkrow ${x.archived ? 'archived' : ''}" ${to({ tab: 'recaps', id: x.id })}><span><span class="muted small">Session ${x.number}${x.date ? `, ${esc(day(x.date, { day: 'numeric', month: 'short', year: 'numeric' }))}` : ''}</span><strong>${esc(x.title || 'Untitled')}</strong></span>${icon('next')}</button>`,
+      'No recaps yet. After your first session, tap + to add one.');
   },
   leads() {
     const order = { Following: 0, Open: 1, Resolved: 2 };
     const list = all('leads').filter(l => ui.leadFilter === 'All' || l.status === ui.leadFilter).sort((a, b) => order[a.status] - order[b.status] || newestFirst(a, b));
-    return `${head('Leads', act('Add lead', 'newLead', '', 'primary'))}
+    return `${head('Leads')}
       <div class="seg mb" role="group" aria-label="Filter by status">${['All', 'Open', 'Following', 'Resolved'].map(f => `<button data-act="filter" data-id="${f}" aria-pressed="${ui.leadFilter === f}">${f}</button>`).join('')}</div>` +
-      listWithArchive('leads', list, l => card(l, `<p class="muted small">${esc(l.kind)}</p><h3>${esc(l.text)}</h3>${l.details ? `<p class="pre mt">${esc(l.details)}</p>` : ''}
-        ${l.archived ? '' : `<div class="seg blood mt" role="group" aria-label="Status">${['Open', 'Following', 'Resolved'].map(s => `<button data-act="leadStatus" data-id="${l.id}/${s}" aria-pressed="${l.status === s}">${s}</button>`).join('')}</div>`}
-        ${credit(l)}${tools('leads', l, 'editLead')}`),
-      ui.leadFilter === 'All' ? 'No leads yet. Add a rumour, a question, or a place to visit.' : `Nothing is marked ${ui.leadFilter}.`);
+      listWithArchive('leads', list, l => item(l, { title: l.text, cls: l.status === 'Resolved' ? 'quiet' : '', line: `${esc(l.kind)}, <span class="${l.status === 'Following' ? 'red' : ''}">${esc(l.status.toLowerCase())}</span>`,
+        more: () => `${l.details ? `<p class="pre">${esc(l.details)}</p>` : ''}${l.archived ? '' : `<div class="seg" role="group" aria-label="Status">${['Open', 'Following', 'Resolved'].map(s => `<button data-act="leadStatus" data-id="${l.id}/${s}" aria-pressed="${l.status === s}">${s}</button>`).join('')}</div>`}${credit(l)}${tools('leads', l, 'editLead')}` }),
+      ui.leadFilter === 'All' ? 'No leads yet. Tap + to add a rumour, a question, or a place to visit.' : `Nothing is marked ${ui.leadFilter}.`);
   },
-  people: () => `${head('People', act('Add person', 'newPerson', '', 'primary'))}
+  people: () => `${head('People')}
       <label class="small muted" for="search">Search by name</label><input id="search" type="search" class="mb" value="${esc(ui.search)}" autocomplete="off"><div id="people-list">${peopleList()}</div>`,
   me() {
     const x = me(), tabs = { journal: 'Journal', todos: 'To-do', theories: 'Theories', standouts: 'Stood out' }, t = ui.meTab;
     const mine = all(t);
     const body = !store.privateReady(t) ? empty('Loading your notes. If this takes long, check your connection.') : {
-      journal: () => act('New entry', 'newJournal', '', 'primary wide mb') + listWithArchive('journal', mine.sort(newestFirst), j => card(j, `<h3>${esc(j.title || when(j.createdAt))}</h3>${foldable(j)}<p class="meta">Written ${when(j.createdAt)}</p>${tools('journal', j, 'editJournal')}`), 'Your journal is empty. Type or paste anything, as long as you like.'),
-      todos: () => act('Add a to-do', 'newTodo', '', 'primary wide mb') + listWithArchive('todos', mine.sort((a, b) => !!a.done - !!b.done || newestFirst(a, b)), i =>
-        `<div class="todo ${i.done ? 'done' : ''}">${i.archived ? '' : `<button class="tick" role="checkbox" aria-checked="${!!i.done}" aria-label="${esc(i.text)}" data-act="tick" data-id="${i.id}"><span class="box">${icon('tick')}</span></button>`}<div class="grow">${esc(i.text)}</div>${i.archived ? act('Bring back', 'restore', `todos/${i.id}`, 'plain') : act('Edit', 'editTodo', i.id, 'plain')}</div>`, `Nothing on the list. What does ${x.name} want to do?`),
-      theories: () => act('New theory', 'newTheory', '', 'primary wide mb') + listWithArchive('theories', mine.sort(newestFirst), h => card(h, `<p class="pre">${esc(h.text)}</p>
-        ${h.archived ? '' : `<button class="wide mt" role="switch" aria-checked="${!!h.shared}" data-act="share" data-id="${h.id}">Share with party: ${h.shared ? 'On' : 'Off'}</button>`}${tools('theories', h, 'editTheory')}`), 'No theories yet. What do you think is really going on?'),
-      standouts: () => act('Add for a session', 'newStandout', '', 'primary wide mb') + listWithArchive('standouts', mine.sort((a, b) => b.number - a.number), o => card(o, `<h3>Session ${o.number}</h3><p class="pre mt">${esc(o.text)}</p>${tools('standouts', o, 'editStandout')}`), 'One short entry per session: the moment that stayed with you.')
+      journal: () => listWithArchive('journal', mine.sort(newestFirst), j => card(j, `<h3>${esc(j.title || when(j.createdAt))}</h3>${foldable(j)}<p class="meta">Written ${when(j.createdAt)}</p>${tools('journal', j, 'editJournal')}`), 'Your journal is empty. Tap + to write or paste anything, as long as you like.'),
+      todos: () => listWithArchive('todos', mine.sort((a, b) => !!a.done - !!b.done || newestFirst(a, b)), i =>
+        `<div class="todo ${i.done ? 'done' : ''}">${i.archived ? '' : `<button class="tick" role="checkbox" aria-checked="${!!i.done}" aria-label="${esc(i.text)}" data-act="tick" data-id="${i.id}"><span class="box">${icon('tick')}</span></button>`}<div class="grow">${esc(i.text)}</div>${i.archived ? act('Bring back', 'restore', `todos/${i.id}`, 'plain') : act('Edit', 'editTodo', i.id, 'plain')}</div>`, `Nothing on the list. What does ${x.name} want to do? Tap + to add it.`),
+      theories: () => listWithArchive('theories', mine.sort(newestFirst), h => card(h, `<p class="pre">${esc(h.text)}</p>
+        ${h.archived ? '' : `<button role="switch" aria-checked="${!!h.shared}" data-act="share" data-id="${h.id}">Share with party: ${h.shared ? 'On' : 'Off'}</button>`}${tools('theories', h, 'editTheory')}`), 'No theories yet. Tap + and say what you think is really going on.'),
+      standouts: () => listWithArchive('standouts', mine.sort((a, b) => b.number - a.number), o => card(o, `<h3>Session ${o.number}</h3><p class="pre mt">${esc(o.text)}</p>${tools('standouts', o, 'editStandout')}`), 'Tap + to add one short entry per session: the moment that stayed with you.')
     }[t]();
-    return `<header class="page"><div class="row">${portrait(x)}<div class="grow"><h1>${esc(x.name)}</h1><p class="muted small">Other players do not see this page. Only theories you share appear elsewhere.</p></div></div></header>
+    return `<header class="page"><div class="row big">${portrait(x)}<div class="grow"><h1>${esc(x.name)}</h1><p class="muted small">Other players do not see this page. Only theories you share appear elsewhere.</p></div></div></header>
       <div class="seg mb" role="group" aria-label="My pages">${Object.entries(tabs).map(([k, l]) => `<button data-act="meTab" data-id="${k}" aria-pressed="${t === k}">${l}</button>`).join('')}</div>${body}`;
   },
-  more: () => `${head('More')}<div class="stack">${link('Party', 'Our characters', { tab: 'more', sub: 'party' })}${link('Fallen', 'Those we lost', { tab: 'more', sub: 'fallen' })}${link('Theories', 'What the party has shared', { tab: 'more', sub: 'theories' })}${link('Safety', 'Our lines and veils', { tab: 'more', sub: 'safety' })}${link('Settings', 'Switch character, export, install', { tab: 'more', sub: 'settings' })}</div>`
+  more: () => `${head('Menu')}<div class="stack">${link('Party', 'Our characters', { tab: 'more', sub: 'party' })}${link('Fallen', 'Those we lost', { tab: 'more', sub: 'fallen' })}${link('Theories', 'What the party has shared', { tab: 'more', sub: 'theories' })}${link('Safety', 'Our lines and veils', { tab: 'more', sub: 'safety' })}${link('Settings', 'Switch character, export, install', { tab: 'more', sub: 'settings' })}</div>`
 };
 function peopleList() {
-  const q = normal(ui.search), tone = { Alive: 'yes', Dead: 'no' };
+  const q = normal(ui.search);
   const list = all('people').filter(p => !q || normal(p.name).includes(q)).sort((a, b) => a.name.localeCompare(b.name));
-  return listWithArchive('people', list, p => card(p, `<div class="row">${portrait(p)}<div class="grow"><h3>${esc(p.name)}</h3><p class="status ${tone[p.status] || 'maybe'}">${esc(p.status)}</p></div></div>
-    ${p.where ? `<p class="mt"><span class="muted small">Where we met</span><br>${esc(p.where)}</p>` : ''}${p.notes ? `<p class="mt"><span class="muted small">What we think</span><br><span class="pre">${esc(p.notes)}</span></p>` : ''}${credit(p)}${tools('people', p, 'editPerson')}`),
-    q ? 'Nobody by that name.' : 'Nobody here yet. Add someone the party has met.');
+  return listWithArchive('people', list, p => item(p, { lead: portrait(p), title: p.name, cls: `pic ${p.status === 'Dead' ? 'dead quiet' : ''}`, line: `<span class="${p.status === 'Dead' ? 'red' : ''}">${esc(p.status)}</span>${p.where ? `, ${esc(p.where)}` : ''}`,
+    more: () => `${p.notes ? `<p class="small muted">What we think</p><p class="pre">${esc(p.notes)}</p>` : '<p class="muted">Nobody has written what we think of them yet.</p>'}${credit(p)}${tools('people', p, 'editPerson')}` }),
+    q ? 'Nobody by that name.' : 'Nobody here yet. Tap + to add someone the party has met.');
 }
 function charCard(c) {
   const line = [c.cls, c.player && `played by ${c.player}`].filter(Boolean).join(', ');
@@ -306,7 +308,7 @@ function charCard(c) {
 const subpages = {
   party() {
     const retired = all('characters').filter(c => c.status === 'retired');
-    return head('Party', act('Add character', 'newChar', '', 'primary')) + (party().map(charCard).join('') || empty('No characters yet.')) + (retired.length ? `<section><h2>Retired</h2>${retired.map(charCard).join('')}</section>` : '');
+    return head('Party', act('Add character', 'newChar')) + (party().map(charCard).join('') || empty('No characters yet.')) + (retired.length ? `<section><h2>Retired</h2>${retired.map(charCard).join('')}</section>` : '');
   },
   fallen: () => head('Fallen') + (all('characters').filter(c => c.status === 'fallen').map(charCard).join('') || empty('No one has fallen. Yet.')),
   theories: () => head('Theories') + (all('sharedTheories').filter(t => !t.archived).sort(newestFirst).map(t => card(t, `<p class="pre">${esc(t.text)}</p>${credit(t, 'Theory')}`)).join('') || empty('Nobody has shared a theory. You can share yours from the Me page.')),
@@ -327,7 +329,7 @@ const subpages = {
 function whoPage() {
   const gone = all('characters').filter(c => c.status !== 'active');
   const pick = c => `<button class="linkrow" data-act="pick" data-id="${c.id}"><span><strong>${esc(c.name)}</strong><span class="muted small">${esc(c.id === DM ? 'Running the game' : [c.player, c.cls].filter(Boolean).join(', '))}</span></span>${icon('next')}</button>`;
-  return `${head('Who are you?')}<p class="muted mb">This phone will remember. You can switch in Settings.</p><div class="stack">${party().map(pick).join('')}${pick({ id: DM, name: 'Dungeon Master' })}${act('Add my character', 'newChar', '', 'wide')}</div>
+  return `<svg class="sigil" viewBox="0 0 40 40" aria-hidden="true">${FANG}</svg>${head('Who are you?')}<p class="muted mb">This phone will remember. You can switch in Settings.</p><div class="stack">${party().map(pick).join('')}${pick({ id: DM, name: 'Dungeon Master' })}${act('Add my character', 'newChar', '', 'primary wide mt')}</div>
     ${gone.length ? `<section><h2>Retired and fallen</h2><p class="muted small mb">Pick one of these to read that character's old notes.</p><div class="stack">${gone.map(pick).join('')}</div></section>` : ''}`;
 }
 
@@ -336,15 +338,17 @@ let lastHtml = '', problem = '', slow = false;
 function render(force) {
   if (!code || problem) return;
   const ok = store.ready(), known = ok && meId && me();
-  nav.hidden = !known;
+  nav.hidden = topBar.hidden = !known;
+  fab.hidden = !known || view.tab === 'more' || !!view.id;
+  topBar.querySelector('button').toggleAttribute('aria-current', view.tab === 'more');
   const b = $('#banner'), offline = ok && (!navigator.onLine || (slow && !store.connected()));
   b.hidden = !offline;
   b.textContent = offline ? `No connection. You can keep reading and writing.${store.pending() ? ' Your changes are kept on this phone and will be sent when you are back online.' : ''}` : '';
   let html;
   if (!ok) html = `<p class="loading">${slow ? "We can't reach the campaign notes. Check your internet connection. This page will fill in by itself once you are back online." : 'Lighting the candles…'}</p>`;
   else if (!known) html = whoPage();
-  else html = view.sub ? back('More', { tab: 'more' }) + subpages[view.sub]() : pages[view.tab]();
-  if (known) nav.innerHTML = `<div>${[['home', 'Home'], ['recaps', 'Recaps'], ['leads', 'Leads'], ['people', 'People'], ['me', 'Me'], ['more', 'More']].map(([k, l]) => `<button ${to({ tab: k })} ${view.tab === k ? 'aria-current="page"' : ''}>${icon(k)}${l}</button>`).join('')}</div>`;
+  else html = view.sub ? back('menu', { tab: 'more' }) + subpages[view.sub]() : pages[view.tab]();
+  if (known) nav.innerHTML = `<div>${[['home', 'Home'], ['recaps', 'Recaps'], ['leads', 'Leads'], ['people', 'People'], ['me', 'Me']].map(([k, l]) => `<button ${to({ tab: k })} ${view.tab === k ? 'aria-current="page"' : ''}>${icon(k)}${l}</button>`).join('')}</div>`;
   if (html === lastHtml && !force) return;
   const a = document.activeElement, inMain = a && main.contains(a) && a !== main;
   const mark = !inMain ? null : a.id ? `#${a.id}` : a.dataset.act ? `[data-act="${a.dataset.act}"][data-id="${CSS.escape(a.dataset.id)}"]` : null;
@@ -354,7 +358,7 @@ function render(force) {
 }
 let queued = false;
 const changed = () => { if (!queued) { queued = true; setTimeout(() => { queued = false; render(); }, 30); } };
-function stop(title, text, extra = '') { problem = title; nav.hidden = true; $('#banner').hidden = true; main.innerHTML = `${head(title)}<p>${esc(text)}</p>${extra}`; }
+function stop(title, text, extra = '') { problem = title; nav.hidden = topBar.hidden = fab.hidden = true; $('#banner').hidden = true; main.innerHTML = `${head(title)}<p>${esc(text)}</p>${extra}`; }
 function failed(err) {
   console.error(err);
   if (err.code === 'permission-denied') stop('This link does not work', 'The app could not open the campaign with this link. Ask your Dungeon Master to send the full link again.', codeEntry());
@@ -447,7 +451,25 @@ function standoutForm(id) {
 /* ---------- everything a button can do ---------- */
 function become(id) { meId = id; ls.set('cos.me', id); ui.meTab = 'journal'; store.watchPrivate(id); view = { tab: 'home' }; history.replaceState({ view }, ''); render(true); scrollTo(0, 0); }
 async function setStatus(id, status, question, yes) { if (await ask('Are you sure?', question, yes)) save('characters', id, { status }); }
+// The + button: everything you can add, with the most likely choice for this page first.
+const ADD = [['newJournal', 'Journal entry', 'me'], ['newTodo', 'To-do', 'tick'], ['newTheory', 'Theory', 'theory'], ['newStandout', 'What stood out', 'star'], ['newLead', 'Lead', 'leads'], ['newPerson', 'Person', 'people'], ['newRecap', 'Session recap', 'recaps']];
+const closeAdd = () => new Promise(r => { closing = r; history.back(); });
+addBox.addEventListener('cancel', e => { e.preventDefault(); closeAdd(); });
+addBox.addEventListener('click', async e => {
+  const b = e.target.closest('button');
+  if (!b && e.target !== addBox) return;
+  if (!b) { const r = addBox.getBoundingClientRect(); if (e.clientY >= r.top) return; }
+  await closeAdd();
+  if (b?.dataset.add) actions[b.dataset.add]();
+});
 const actions = {
+  add() {
+    const first = { leads: 'newLead', people: 'newPerson', recaps: 'newRecap', me: { journal: 'newJournal', todos: 'newTodo', theories: 'newTheory', standouts: 'newStandout' }[ui.meTab] }[view.tab];
+    const list = [...ADD].sort((a, b) => (b[0] === first) - (a[0] === first));
+    addBox.innerHTML = `<div class="head"><h2 id="add-title">Add</h2><button type="button" class="plain">Close</button></div>${list.map(([a, l, i]) => `<button type="button" class="opt" data-add="${a}">${icon(i)}${l}</button>`).join('')}`;
+    addBox.showModal(); history.pushState({ view, sheet: true }, '');
+  },
+  open(id) { if (!ui.open.delete(id)) ui.open.add(id); render(); },
   pick: become,
   async switch() { if (await ask('Switch character?', `This phone is set to ${myName()}.`, 'Switch')) { meId = null; ls.del('cos.me'); store.watchPrivate(null); render(true); scrollTo(0, 0); } },
   toggleArchived(col) { ui.archived[col] = !ui.archived[col]; render(); },

@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.googleapis.com; img-src 'self' https: data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0c0a0b">
+<meta name="theme-color" content="#1c1819">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -20,10 +20,13 @@
 </head>
 <body>
 <div id="banner" role="status" hidden></div>
+<header id="top" hidden><svg viewBox="0 0 40 40" role="img" aria-label="COS Companion"><path d="M2 14.5C8 9 15 8.500 20 11.200 25 8.500 32 9 38 14.500M8.800 10.800C8.600 17.500 9.800 23.500 13 28.500 15.400 23 16 16.500 15.400 9.900M31.200 10.800C31.400 17.500 30.200 23.500 27 28.500 24.600 23 24 16.500 24.600 9.900"/><path d="M13 31.500c1.500 2 2 2.900 2 3.700a2 2 0 0 1-4 0c0-.8.5-1.700 2-3.700z" fill="#d23c47" stroke="none"/></svg><button type="button" aria-label="Menu" data-go="{&quot;tab&quot;:&quot;more&quot;}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg></button></header>
 <main id="main" tabindex="-1"><p class="loading">Lighting the candles…</p></main>
 <nav id="nav" aria-label="Main" hidden></nav>
+<button id="fab" type="button" aria-label="Add" data-act="add" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <div id="toast" role="status" aria-live="polite"></div>
 <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+<dialog id="add" aria-labelledby="add-title"></dialog>
 <dialog id="confirm" aria-labelledby="confirm-title"></dialog>
 <noscript><p class="loading">This app needs JavaScript switched on in your browser.</p></noscript>
 <script type="module" src="js/app.js"></script>
