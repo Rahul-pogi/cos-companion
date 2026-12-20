@@ -46,7 +46,7 @@ button:active { opacity: .6; } :focus-visible { outline: 1px solid var(--red); o
 
 /* Home */
 .emblem { display: block; border-radius: 50%; margin: 0 auto 26px; }
-.night { padding-top: 0; } .night .emblem { margin: -40px auto 18px; } .night h1 { font-size: 44px; line-height: 1.04; margin: 2px 0 10px; }
+.night { padding-top: 0; } .emblem.high { margin: -40px auto 18px; } .night h1 { font-size: 44px; line-height: 1.04; margin: 2px 0 10px; }
 .track { width: 100%; height: 12px; margin: 22px 0 4px; overflow: visible; } .ends { display: flex; justify-content: space-between; gap: 12px; }
 .roll { list-style: none; margin: 6px 0 0; padding: 0; } .roll li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; }
 .status { font-size: 14.5px; font-weight: 400; white-space: nowrap; color: var(--muted); } .status.yes { color: var(--bright); } .status.no { color: var(--red); }

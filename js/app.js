@@ -236,7 +236,7 @@ const pages = {
     const teaser = live('recaps').sort(recapOrder).find(r => r.cliffhanger);
     const answer = who => data.attendance.get(attendanceId(who))?.answer;
     const times = [s.time && clock(s.time), s.backup && `backup ${s.backup}`].filter(Boolean).join(', ');
-    return `<img class="emblem" src="icons/raven.png" alt="" width="156" height="156">
+    return `<img class="emblem high" src="icons/raven.png" alt="" width="156" height="156">
       <div class="night">${mine.status !== 'active' ? `<div class="note">${esc(mine.name)} is no longer in the party. When your new character is ready, switch to them here. ${act('Switch character', 'switch')}</div>` : ''}
         <p class="small muted">Next session</p><h1>${s.date ? `${esc(day(s.date, { weekday: 'long' }))}<br>${esc(day(s.date, { day: 'numeric', month: 'long' }))}` : 'No date yet'}</h1>
         ${times ? `<p class="muted">${esc(times)}</p>` : ''}${s.date && s.date < isoToday() ? '<p class="red">This date has passed. Set the next one.</p>' : ''}

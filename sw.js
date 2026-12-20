@@ -1,6 +1,6 @@
 // Keeps a copy of the app's own files on the phone so it opens without signal.
 // Campaign data is NOT handled here; the database library does that itself.
-const CACHE = 'cos-companion-v3';
+const CACHE = 'cos-companion-v4';
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/store.js',
   'js/parse.js', 'js/backup.js', 'js/config.js', 'js/firebase.js', 'fonts/cormorant-500.woff2', 'fonts/cormorant-500-italic.woff2', 'fonts/hanken.woff2',
   'icons/raven.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
